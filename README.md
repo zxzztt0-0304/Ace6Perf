@@ -192,8 +192,9 @@ shows "update available" and installs new versions itself. To publish a version:
 
 1. Bump `version` and `versionCode` in `module.prop`, add a `## vX.Y` entry at the top
    of `CHANGELOG.md`, and commit to `main`. CI runs `tests/run.sh` on every push.
-2. Tag the commit `vX.Y` and push the tag. The release workflow builds the zip,
-   attaches it to a GitHub release, and rewrites `update.json` on `main`.
+2. On GitHub, open Actions > Release > "Run workflow" (or push a tag `vX.Y`). The
+   workflow creates the tag, builds the zip, attaches it to a GitHub release, and
+   rewrites `update.json` on `main`.
 
 `tests/run.sh` lints every script, parses the JSON and the WebUI JavaScript, and runs
 the helpers, the WebUI backend and a short live run of the switcher against fake
