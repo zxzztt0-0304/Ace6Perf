@@ -90,15 +90,18 @@ case "$out" in *LOCK2_ACQUIRED_BAD*) bad "second start got the lock" ;; *) ok "s
 echo "== 4. webui backend"
 W="$SH $H/mod/script/webui.sh"
 cp "$ROOT/config/ace6perf.conf" "$H/data/adb/ace6perf/ace6perf.conf"; cp "$ROOT/config/games.txt" "$H/data/adb/ace6perf/games.txt"
-check "getconf lists every setting"     '[ "$($W getconf | wc -l)" -eq 16 ] && $W getconf | grep -q "^GAME_HEAT_PLUS=0$"'
+gc="$($W getconf)"
+check "getconf lists every setting"     '[ "$(printf "%s\n" "$gc" | wc -l)" -eq 16 ] && printf "%s\n" "$gc" | grep -q "^GAME_HEAT_PLUS=0$"'
 check "setconf in range"                '$W setconf GAME_HEAT_PLUS 3 && grep -q "^GAME_HEAT_PLUS=3$" "$H/data/adb/ace6perf/ace6perf.conf"'
 check "setconf out of range refused"    '! $W setconf GAME_HEAT_PLUS 9 2>/dev/null'
 check "setconf unknown key refused"     '! $W setconf PATH 1 2>/dev/null'
 check "setconf non-number refused"      '! $W setconf POLL_SECONDS abc 2>/dev/null'
 check "setmode bad value refused"       '! $W setmode root 2>/dev/null && $W setmode fast && grep -q "^MODE=fast$" "$H/data/adb/ace6perf/ace6perf.conf"'
-check "addgame / setgame / rmgame"      '$W addgame com.example.game fast && $W setgame com.mobile.legends balance && $W rmgame com.garena.game.codm && $W games | grep -q "^com.example.game fast$" && $W games | grep -q "^com.mobile.legends balance$" && ! $W games | grep -q codm'
+$W addgame com.example.game fast && $W setgame com.mobile.legends balance && $W rmgame com.garena.game.codm; gl="$($W games)"
+check "addgame / setgame / rmgame"      'printf "%s\n" "$gl" | grep -q "^com.example.game fast$" && printf "%s\n" "$gl" | grep -q "^com.mobile.legends balance$" && ! printf "%s\n" "$gl" | grep -q codm'
 check "addgame bad package refused"     '! $W addgame "bad name;rm" 2>/dev/null && ! $W addgame ../x 2>/dev/null'
-check "status prints version"           '$W status | grep -q "^version=$ver$"'
+st="$($W status)"
+check "status prints version"           'printf "%s\n" "$st" | grep -q "^version=$ver$"'
 check "log is bounded"                  '$W log 999999 >/dev/null'
 
 echo "== 5. switcher live run"
@@ -118,7 +121,13 @@ sed -i 's/^POLL_SECONDS=.*/POLL_SECONDS=1/' "$S/ace6perf.conf"
 : >"$S/ace6perf.log"; : >"$H/audio.txt"; : >"$H/syscalls.log"
 MODDIR="$H/mod" "$SH" "$H/mod/script/daemon.sh" 2>"$S/daemon.err" & DP=$!
 sleep 2.5
-( exec -a com.mobile.legends sleep 60 ) & GP=$!; echo "$GP" >"$H/dev/cpuset/top-app/cgroup.procs"
+( exec -a com.mobile.legends sleep 60 ) & GP=$!
+adj="$(cat /proc/$GP/oom_score_adj 2>/dev/null)"
+if [ "${adj:-0}" != 0 ]; then
+    echo 0 >/proc/$GP/oom_score_adj 2>/dev/null || sudo -n sh -c "echo 0 >/proc/$GP/oom_score_adj" 2>/dev/null || echo "  (cannot set the fake game's oom_score_adj to 0; it is $adj)"
+fi
+echo "  (fake game pid $GP, importance $(cat /proc/$GP/oom_score_adj 2>/dev/null))"
+echo "$GP" >"$H/dev/cpuset/top-app/cgroup.procs"
 sleep 3
 kill "$GP" 2>/dev/null; : >"$H/dev/cpuset/top-app/cgroup.procs"
 sleep 2

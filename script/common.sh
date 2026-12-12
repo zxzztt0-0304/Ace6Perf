@@ -169,7 +169,7 @@ detach_from_app() {
     local f moved=""
     for f in /sys/fs/cgroup/cgroup.procs /acct/cgroup.procs /dev/cpuset/system-background/cgroup.procs /dev/cpuctl/background/cgroup.procs; do
         [ -f "$f" ] || continue
-        if echo $$ >"$f" 2>/dev/null; then moved="$moved ok:$f"; else moved="$moved FAIL:$f"; fi
+        if { echo $$ >"$f"; } 2>/dev/null; then moved="$moved ok:$f"; else moved="$moved FAIL:$f"; fi
     done
     log "  detach ($1 pid $$):$moved | now in: $(tr '\n' ' ' <"/proc/$$/cgroup" 2>/dev/null | cut -c1-200)"
 }
