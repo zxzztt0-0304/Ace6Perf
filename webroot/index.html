@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Clynkx</title>
+<style>
+@font-face{font-family:Rajdhani;font-weight:500;src:url(fonts/Rajdhani-500.woff2) format('woff2')}
+@font-face{font-family:Rajdhani;font-weight:600;src:url(fonts/Rajdhani-600.woff2) format('woff2')}
+@font-face{font-family:Rajdhani;font-weight:700;src:url(fonts/Rajdhani-700.woff2) format('woff2')}
+:root{--bg:#020611;--ink:#cfe9ff;--dim:#8fc4e6;--faint:#4f7fa3;--cy:#39d0ff;--line:#1d4a6e;--ok:#5cf2c4;--bad:#ff7aa8;--hot:#ff7aa8;
+ --sans:system-ui,-apple-system,Roboto,"Segoe UI",sans-serif;--mono:ui-monospace,"JetBrains Mono","Roboto Mono",monospace;--hud:Rajdhani,system-ui,sans-serif}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{background:var(--bg)}
+body{color:var(--ink);font-family:var(--hud);min-height:100vh;padding:env(safe-area-inset-top) 0 calc(env(safe-area-inset-bottom) + 24px);position:relative}
+.bgimg{position:fixed;inset:0;background:url(img/bg.jpg) 70% 30%/cover;z-index:-2}
+.scan{position:fixed;inset:0;background:repeating-linear-gradient(0deg,#00000033 0 1px,transparent 1px 3px),linear-gradient(180deg,transparent 30%,#020611ee 100%);z-index:-1;pointer-events:none}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+.wrap{max-width:520px;margin:0 auto}
+.hero{position:relative;clip-path:polygon(0 0,100% 0,100% 88%,78% 100%,0 100%)}
+.hero img{display:block;width:100%;height:auto;aspect-ratio:1400/800}
+.hero:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#39d0ff22,transparent 30%),linear-gradient(0deg,#020611aa,transparent 35%)}
+.hud{position:absolute;left:14px;bottom:12px;z-index:2;font:600 11px var(--hud);letter-spacing:.2em;color:#9fe6ff;text-transform:uppercase}
+.hud b{color:#fff}
+.preview{display:none;text-align:center;font:10px var(--sans);color:#ffd27a;margin-top:6px}
+.tabs{position:sticky;top:0;z-index:5;display:flex;gap:4px;padding:10px 14px 8px;background:linear-gradient(var(--bg) 75%,transparent)}
+.tabs button{flex:1;padding:8px 0;font-size:12px;font-weight:700;letter-spacing:.14em;color:#5f8db0;border:1px solid var(--line);text-transform:uppercase;clip-path:polygon(6px 0,100% 0,calc(100% - 6px) 100%,0 100%)}
+.tabs button.on{background:var(--cy);color:#021020;border-color:var(--cy)}
+.view{display:none}.view.on{display:block;animation:fade .2s}
+@keyframes fade{from{opacity:.3;transform:translateY(4px)}}
+.panel{position:relative;margin:12px 14px 0;padding:14px;background:linear-gradient(150deg,#0c2440d9,#06121fd9);clip-path:polygon(12px 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%,0 12px)}
+.panel:before{content:"";position:absolute;left:0;top:12px;width:2px;height:28px;background:var(--cy);box-shadow:0 0 10px var(--cy)}
+.c{display:none}
+.gt{font-size:13px;font-weight:700;letter-spacing:.28em;color:#9fe6ff;text-transform:uppercase}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.small{font-size:11px;letter-spacing:.24em;color:#5fa8d3;font-weight:600;text-transform:uppercase}
+.big{font-size:36px;font-weight:700;color:#fff;letter-spacing:.04em;line-height:1;text-shadow:0 0 18px #39d0ffaa;margin-top:4px;text-transform:uppercase}
+.inf{font:500 14px/1.4 var(--hud);color:var(--dim);margin-top:4px}.inf b{color:#fff;font-weight:700}
+.state{font-size:11px;font-weight:700;letter-spacing:.2em;white-space:nowrap;color:var(--ok);text-transform:uppercase}.state.off{color:var(--bad)}
+.orb{width:84px;height:84px;border-radius:50%;border:2px solid var(--cy);display:grid;place-items:center;flex:none;box-shadow:0 0 24px #39d0ff88,inset 0 0 24px #39d0ff55;background:radial-gradient(#0f3d61,#061525);text-align:center;font:700 13px/1.1 var(--hud);letter-spacing:.15em;color:#fff}
+.orb.idle{border-color:#2c6a96;box-shadow:inset 0 0 18px #39d0ff22;color:#8fc4e6}
+.orb.off{border-color:#6b3a48;box-shadow:none;color:var(--bad)}
+.seg{display:flex;gap:4px;margin-top:12px}
+.seg .m{flex:1;padding:8px 0;font-size:12px;font-weight:700;letter-spacing:.12em;color:#5f8db0;border:1px solid var(--line);clip-path:polygon(6px 0,100% 0,calc(100% - 6px) 100%,0 100%);text-transform:uppercase}
+.seg .m.on{background:var(--cy);color:#021020;border-color:var(--cy)}
+.mdesc{font:500 13px var(--hud);color:var(--dim);margin-top:8px;min-height:18px}
+.mdesc b{color:#fff}
+.cores{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;align-items:end;height:74px;margin-top:10px}
+.cores i{display:block;background:linear-gradient(0deg,#1764a8,var(--cy));box-shadow:0 0 8px #39d0ff66;min-height:2px}
+.cores i.p{background:linear-gradient(0deg,#3b6cff,#b9f0ff)}
+.clab{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;text-align:center;font-size:10px;color:var(--faint);margin-top:4px;font-weight:600}
+.clab span:nth-child(n+7){color:#b9f0ff}
+.trio{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 14px 0}
+.trio>div{padding:10px 12px;background:linear-gradient(150deg,#0c2440d9,#06121fd9);clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px)}
+.trio b{display:block;font-size:24px;color:#fff;font-weight:700;line-height:1.1;margin-top:2px}.trio b span{font-size:12px;color:#5fa8d3}
+.log{font:10.5px/1.65 var(--mono);font-variant-ligatures:none;color:#6fa4c9;margin-top:8px;word-break:break-all;white-space:pre-wrap}
+.log .t{color:var(--faint)}.log .k{color:var(--cy)}.log .g{color:var(--ok)}.log .e{color:var(--bad)}
+.ticker{margin:12px 14px 0;padding:8px 2px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.ticker .log{margin:0}
+.full{max-height:65vh;overflow:auto}
+.lnk{font-size:11px;font-weight:700;letter-spacing:.2em;color:var(--cy);text-transform:uppercase}
+.game{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #12314d}
+.game:last-child{border:0}
+.game .n{flex:1;min-width:0;font:12.5px var(--mono);color:#e6f4ff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.game .n .nm{font:700 16px var(--hud);letter-spacing:.02em}
+.game .n small{color:var(--faint);font-size:10.5px}
+.tag{font-size:12px;font-weight:700;letter-spacing:.12em;padding:6px 8px;border:1px solid var(--cy);color:var(--cy);text-transform:uppercase;min-width:92px;text-align:center;clip-path:polygon(6px 0,100% 0,calc(100% - 6px) 100%,0 100%)}
+.tag.fast{color:var(--hot);border-color:var(--hot)}.tag.balance{color:var(--faint);border-color:var(--line)}
+.x{width:28px;height:28px;color:var(--faint);font-size:16px}
+input[type=search]{width:100%;background:#020a14cc;border:1px solid var(--line);color:#e6f4ff;font:13px var(--mono);padding:10px 12px;outline:none}
+input:focus{border-color:var(--cy)}
+.pick{max-height:260px;overflow:auto;margin-top:8px}
+.pick button{display:block;width:100%;text-align:left;padding:8px 4px;font:12px var(--mono);color:#b9d9f0;border-bottom:1px solid #0f2840}
+.pick button.in{color:var(--faint)}
+.set{padding:12px 0;border-bottom:1px solid #12314d}.set:last-child{border:0}
+.set label{font-size:15px;font-weight:700;letter-spacing:.1em;color:#fff;text-transform:uppercase}
+.set p{font:500 13.5px/1.4 var(--hud);color:var(--dim);margin-top:3px}
+.set .hint{color:#ffd27a}
+.opts{display:flex;gap:4px;margin-top:10px}
+.opts button{flex:1;padding:8px 4px 6px;border:1px solid var(--line);font-size:13px;font-weight:700;letter-spacing:.06em;color:#5f8db0;text-align:center;line-height:1.2;text-transform:uppercase;clip-path:polygon(6px 0,100% 0,calc(100% - 6px) 100%,0 100%)}
+.opts button small{display:block;font-size:10px;letter-spacing:.1em;color:#ffd27a;min-height:12px}
+.opts button.on{background:var(--cy);color:#021020;border-color:var(--cy)}
+.opts button.on small{color:#063b57}
+.act{display:block;width:100%;margin-top:12px;padding:12px;border:1px solid var(--cy);font-size:13px;font-weight:700;letter-spacing:.22em;color:#fff;text-transform:uppercase;box-shadow:inset 0 0 18px #39d0ff33;clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px)}
+.act:active{background:#0f3d61}
+.note{font:500 13px/1.4 var(--hud);color:var(--faint);margin:10px 2px 0}
+.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 24px);transform:translate(-50%,20px);opacity:0;transition:.25s;background:#06121f;border:1px solid var(--cy);color:#e6f4ff;padding:10px 16px;font:600 14px var(--hud);z-index:9;max-width:90vw}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+</style></head><body><div class="bgimg"></div><div class="scan"></div><div class="wrap">
+
+<div class="hero"><img src="img/hero.jpg" alt="Clynkx"><div class="hud" id="cap">Ace6Perf</div></div>
+<div class="preview" id="preview">Preview data: KernelSU bridge not found</div>
+
+<nav class="tabs">
+ <button data-v="sanctum" class="on">Status</button><button data-v="games">Games</button><button data-v="rites">Settings</button><button data-v="chronicle">Log</button>
+</nav>
+
+<!-- SANCTUM -->
+<section class="view on" id="v-sanctum">
+ <div class="panel">
+  <div class="row"><div style="min-width:0"><div class="small">Active profile</div><div class="big" id="active">…</div><div class="inf" id="why">&nbsp;</div></div><div class="orb" id="orb">…</div></div>
+  <div class="seg" id="modes">
+   <button class="m" data-m="auto">Auto</button><button class="m" data-m="performance">Perf</button><button class="m" data-m="balance">Bal</button><button class="m" data-m="powersave">Save</button><button class="m" data-m="fast">Fast</button>
+  </div>
+  <div class="mdesc" id="mdesc"></div>
+ </div>
+ <div class="panel">
+  <div class="row"><span class="small">CPU cores</span><span class="small" style="color:#9fe6ff">Prime <b id="prime" style="color:#fff">–</b></span></div>
+  <div class="cores" id="cores"></div>
+  <div class="clab"><span>C0</span><span>C1</span><span>C2</span><span>C3</span><span>C4</span><span>C5</span><span>P6</span><span>P7</span></div>
+  <div class="mdesc" id="load"></div>
+ </div>
+ <div class="trio"><div><span class="small">GPU</span><b id="gpu">–</b></div><div><span class="small">Temp</span><b id="temp">–</b></div><div><span class="small">Batt</span><b id="batt">–</b></div></div>
+ <div class="panel">
+  <div class="row"><span class="small">Battery</span><span class="small" id="bstate" style="color:#9fe6ff"></span></div>
+  <div class="mdesc" id="bnow"></div>
+  <div class="mdesc" id="bsleep"></div>
+  <div class="mdesc" id="egt" style="color:#ffb4a8"></div>
+ </div>
+ <div class="ticker"><div class="row"><span class="small">Latest</span><button class="lnk" data-go="chronicle">Full log</button></div><div class="log" id="logmini"></div></div>
+</section>
+
+<!-- GAMES -->
+<section class="view" id="v-games">
+ <div class="panel">
+  <div class="row"><div class="gt">Your games</div><span class="small" id="gcount"></span></div>
+  <p class="inf">When one of these is open, the phone switches to game mode by itself. Tap the button next to a game to change it: <b>Boost</b> is best for most games, <b>Max</b> has no power limit and gets hot, <b>No boost</b> leaves it alone.</p>
+  <div id="glist" style="margin-top:6px"></div>
+ </div>
+ <div class="panel">
+  <div class="row" style="margin-bottom:10px"><div class="gt">Add a game</div></div>
+  <input type="search" id="q" placeholder="Search installed apps or type a package" autocomplete="off" autocapitalize="off" spellcheck="false">
+  <div class="pick" id="pick"></div>
+ </div>
+</section>
+
+<!-- RITES -->
+<section class="view" id="v-rites">
+ <div class="panel">
+  <div class="row"><div class="gt">Best for you</div><span class="state" id="recstate"></span></div>
+  <p class="inf">Tuned for <b>Mobile Legends</b> and <b>Call of Duty Mobile</b>: smooth matches, cool phone, good battery the rest of the day. Every setting below marked <b>★ best</b> is part of this. Pinned modes apply while the screen is on; with the screen off the phone always rests.</p>
+  <button class="act" id="recbtn">Use the best settings</button>
+ </div>
+ <div class="panel">
+  <div class="row"><div class="gt">Settings</div><span class="small">tap to choose</span></div>
+  <div id="sets"></div>
+ </div>
+ <div class="panel">
+  <div class="row"><div class="gt">Services</div><span class="state" id="svc">●</span></div>
+  <p class="inf" id="svcinfo"></p>
+  <button class="act" id="startbtn">Start services</button>
+  <p class="note">Press this only if Status says Offline (for example after re-rooting). To undo everything right away, disable the module in KernelSU. A reboot also returns the phone to normal.</p>
+ </div>
+</section>
+
+<!-- CHRONICLE -->
+<section class="view" id="v-chronicle">
+ <div class="panel">
+  <div class="row"><div class="gt">Log</div><button class="lnk" id="reload">Refresh</button></div>
+  <div class="log full" id="logfull"></div>
+ </div>
+ <div class="panel">
+  <div class="row"><div class="gt">Game detection check</div></div>
+  <p class="inf">Open your game first, then come back here (a floating window is fine) and tap the button. It saves <b>detect_check.txt</b> in Android/ace6perf to send for help.</p>
+  <button class="act" id="diagbtn">Check game detection</button>
+  <div class="log" id="diagout"></div>
+ </div>
+</section>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+const MOD = "/data/adb/modules/ace6perf";
+const CLI = "sh " + MOD + "/script/webui.sh";
+const PKG_RE = /^[A-Za-z0-9_]+(\.[A-Za-z0-9_]+)+$/;
+const GAME_MODES = ["performance", "fast", "balance"];
+const GAME_LABEL = { performance: "Boost", fast: "Max · hot", balance: "No boost" };
+const $ = (s) => document.querySelector(s);
+const NAMES = { "com.mobile.legends": "Mobile Legends", "com.vng.mlbbvn": "Mobile Legends (VN)", "com.garena.game.codm": "Call of Duty Mobile (Garena)",
+  "com.activision.callofduty.shooter": "Call of Duty Mobile (Global)" };
+const nice = (p) => NAMES[p] || p;
+
+/* ---------- KernelSU bridge ---------- */
+let cbId = 0;
+function exec(args) {
+  const cmd = CLI + " " + args;
+  if (typeof window.ksu === "undefined") return Promise.resolve(Mock.run(args));
+  return new Promise((resolve) => {
+    const name = "__clynkx_cb" + (cbId++);
+    window[name] = (errno, stdout, stderr) => { delete window[name]; resolve({ errno: Number(errno), stdout: stdout || "", stderr: stderr || "" }); };
+    try { ksu.exec(cmd, "{}", name); }
+    catch (e) { delete window[name]; resolve({ errno: 1, stdout: "", stderr: String(e) }); }
+  });
+}
+const q = (s) => "'" + String(s).replace(/'/g, "") + "'";   // values are validated before this anyway
+
+function toast(msg) {
+  if (window.ksu && ksu.toast) { try { ksu.toast(msg); return; } catch (e) {} }
+  const t = $("#toast"); t.textContent = msg; t.classList.add("on");
+  clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove("on"), 2200);
+}
+const kv = (out) => Object.fromEntries(out.split("\n").filter(l => l.includes("=")).map(l => [l.slice(0, l.indexOf("=")), l.slice(l.indexOf("=") + 1).trim()]));
+const esc = (s) => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const cap = (s) => s ? s[0].toUpperCase() + s.slice(1) : s;
+
+/* ---------- tabs ---------- */
+function show(v) {
+  document.querySelectorAll(".tabs button").forEach(b => b.classList.toggle("on", b.dataset.v === v));
+  document.querySelectorAll(".view").forEach(s => s.classList.toggle("on", s.id === "v-" + v));
+  if (v === "games") loadGames();
+  if (v === "rites") loadConf();
+  if (v === "chronicle") loadLog(true);
+  window.scrollTo({ top: 0 });
+}
+document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => show(b.dataset.v));
+document.querySelectorAll("[data-go]").forEach(b => b.onclick = () => show(b.dataset.go));
+
+/* ---------- sanctum ---------- */
+const coreBars = [];
+for (let i = 0; i < 8; i++) { const e = document.createElement("i"); if (i > 5) e.className = "p"; $("#cores").appendChild(e); coreBars.push(e); }
+let st = {}; const prevStat = [];
+async function loadStatus() {
+  const r = await exec("status");
+  if (r.errno) return;
+  st = kv(r.stdout);
+  $("#cap").textContent = ["Ace6Perf", st.version, st.model || "SM8750"].filter(Boolean).join(" · ");
+  const running = st.daemon === "1";
+  $("#active").textContent = st.disabled === "1" ? "Disabled" : cap(st.active || (running ? "…" : "Stopped"));
+  let why;
+  if (st.guard === "1") why = "<b>Turned off by boot protection.</b> The phone restarted twice while Clynkx was starting. Turn the module back on in KernelSU only if you want to try again.";
+  else if (st.stopfile === "1") why = "Stopped by the STOP file in Android/ace6perf. Delete it to start again.";
+  else if (st.disabled === "1") why = "The module is turned off in KernelSU.";
+  else if (!running) why = "Services are not running. Clynkx starts them by itself; if it can't, use <b>Start services</b> in Settings.";
+  else if (st.setting !== "auto") why = "Pinned by you to <b>" + esc(cap(st.setting)) + "</b>.";
+  else if (st.game) why = "Triggered by <b>" + esc(nice(st.game)) + "</b>." + (st.heat === "1" ? " Heat limit raised." : "");
+  else if (st.active === "powersave") why = "Screen is off, resting.";
+  else why = "No game on screen. Daily balance.";
+  $("#why").innerHTML = why;
+  document.querySelectorAll(".m").forEach(b => b.classList.toggle("on", b.dataset.m === st.setting));
+  descMode(st.setting);
+  const orb = $("#orb"), a = st.active;
+  orb.className = "orb" + (!running || st.disabled === "1" ? " off" : (a === "performance" || a === "fast") ? "" : " idle");
+  orb.innerHTML = !running || st.disabled === "1" ? "OFF" : (a === "performance" || a === "fast") ? "BOOST<br>ON" : a === "powersave" ? "SAVE" : "DAILY";
+  $("#batt").innerHTML = st.batt ? esc(st.batt) + "<span> %</span>" : "–";
+  renderBattery();
+  const ghz = (k) => (Number(st[k]) / 1e6);
+  const p = Math.max(ghz("cpu6") || 0, ghz("cpu7") || 0);
+  $("#prime").textContent = p ? p.toFixed(2) + " GHz" : "–";
+  const g = Number(st.gpu); $("#gpu").innerHTML = g ? (g / 1e6).toFixed(0) + "<span> MHz</span>" : "–";
+  const t = Number(st.temp); $("#temp").innerHTML = st.temp ? (t / 10).toFixed(1) + "<span> °C</span>" : "–";
+  // Real work done by the cores since the last check, from /proc/stat.
+  // A sleeping core can still report a high clock; load shows if it's actually busy.
+  const loads = [];
+  for (let i = 0; i < 8; i++) {
+    const [busy, total] = String(st["stat" + i] || "").split(" ").map(Number);
+    const pb = prevStat[i];
+    if (pb && total > pb[1]) loads[i] = Math.round((busy - pb[0]) / (total - pb[1]) * 100);
+    if (total) prevStat[i] = [busy, total];
+  }
+  if (loads.length === 8 && loads.every(x => x !== undefined)) {
+    const avg = (a) => Math.round(a.reduce((x, y) => x + y, 0) / a.length);
+    const pl = avg(loads.slice(6)), el = avg(loads.slice(0, 6));
+    $("#load").innerHTML = "Real load: prime <b>" + pl + "%</b> · other cores <b>" + el + "%</b>" +
+      (pl < 10 ? ". The prime cores are resting, so a high clock here costs almost no battery." : "");
+  }
+  for (let i = 0; i < 8; i++) {
+    const max = Number(i > 5 ? st.max6 : st.max0) || 1;
+    coreBars[i].style.height = Math.min(100, Math.round(Number(st["cpu" + i] || 0) / max * 100)) + "%";
+  }
+  $("#svc").textContent = running ? "● Online" : "● Offline"; $("#svc").classList.toggle("off", !running);
+  $("#svcinfo").innerHTML = "Switcher: <b>" + (running ? "running " + esc(st.swver || "") : "stopped") + "</b> · uperf: <b>" + (st.uperf ? "pid " + esc(st.uperf) : "stopped") + "</b>";
+}
+const MODE_DESC = {
+  auto: "<b>Auto</b> (best): game mode when a game is open, battery saving otherwise.",
+  performance: "<b>Performance</b>: full power for games, all the time.",
+  balance: "<b>Balance</b>: everyday use, saves battery. Games won't get boosted.",
+  powersave: "<b>Powersave</b>: lowest power, the phone may feel slower.",
+  fast: "<b>Fast</b>: no power limit at all. Gets hot, for short tests only." };
+function descMode(m) { $("#mdesc").innerHTML = MODE_DESC[m] || ""; }
+document.querySelectorAll(".m").forEach(b => b.onclick = async () => {
+  const m = b.dataset.m; descMode(m);
+  document.querySelectorAll(".m").forEach(x => x.classList.toggle("on", x === b));
+  const r = await exec("setmode " + q(m));
+  if (r.errno) { toast("Could not set mode: " + r.stderr); return; }
+  toast(m === "auto" ? "Auto: games, screen and daily" : "Pinned to " + m);
+  setTimeout(loadStatus, 2500);
+});
+
+/* ---------- chronicle ---------- */
+function fmtLog(text) {
+  return text.split("\n").filter(Boolean).map(l => {
+    const m = l.match(/^(\d\d-\d\d )?(\d\d:\d\d:\d\d) (.*)$/);
+    let body = esc(m ? m[3] : l);
+    body = body.replace(/(FAIL|ERROR|WARNING)/g, '<span class="e">$1</span>')
+               .replace(/(=== .* ===|webui:)/g, '<span class="k">$1</span>')
+               .replace(/(mode -&gt; \w+|running \(pid [0-9 ]+\)|start complete)/g, '<span class="g">$1</span>');
+    return m ? '<span class="t">' + m[2] + "</span> " + body : body;
+  }).join("\n");
+}
+async function loadLog(full) {
+  const r = await exec("log " + (full ? 400 : 3));
+  const el = full ? $("#logfull") : $("#logmini");
+  el.innerHTML = r.stdout.trim() ? fmtLog(r.stdout) : '<span class="t">The log is empty.</span>';
+  if (full) el.scrollTop = el.scrollHeight;
+}
+$("#reload").onclick = () => loadLog(true);
+$("#diagbtn").onclick = async () => {
+  $("#diagout").textContent = "Checking…";
+  const r = await exec("diag");
+  $("#diagout").textContent = r.stdout || r.stderr || "No output";
+  toast("Saved to Android/ace6perf/detect_check.txt");
+};
+
+/* ---------- games ---------- */
+let games = [], apps = null;
+async function loadGames() {
+  const r = await exec("games");
+  games = r.stdout.split("\n").map(l => l.trim().split(/\s+/)).filter(a => a[0]).map(a => ({ pkg: a[0], mode: GAME_MODES.includes(a[1]) ? a[1] : "performance" }));
+  $("#gcount").textContent = games.length + " games";
+  $("#glist").innerHTML = games.map((g, i) =>
+    '<div class="game"><span class="n">' + (NAMES[g.pkg] ? '<span class="nm">' + esc(NAMES[g.pkg]) + '</span><br><small>' + esc(g.pkg) + '</small>' : esc(g.pkg)) + '</span><button class="tag ' + g.mode + '" data-i="' + i + '">' + GAME_LABEL[g.mode] +
+    '</button><button class="x" data-x="' + i + '" aria-label="Remove">✕</button></div>').join("") ||
+    '<p class="inf">No games yet. Add one below.</p>';
+  $("#glist").querySelectorAll(".tag").forEach(b => b.onclick = async () => {
+    const g = games[b.dataset.i]; const next = GAME_MODES[(GAME_MODES.indexOf(g.mode) + 1) % 3];
+    const r = await exec("setgame " + q(g.pkg) + " " + q(next));
+    if (r.errno) return toast(r.stderr || "Failed");
+    loadGames();
+  });
+  $("#glist").querySelectorAll(".x").forEach(b => b.onclick = async () => {
+    const g = games[b.dataset.x];
+    if (b.dataset.sure !== "1") { b.dataset.sure = "1"; b.textContent = "?"; b.style.color = "var(--bad)"; setTimeout(() => { b.dataset.sure = ""; b.textContent = "✕"; b.style.color = ""; }, 2500); return; }
+    const r = await exec("rmgame " + q(g.pkg));
+    if (r.errno) return toast(r.stderr || "Failed");
+    toast("Removed " + g.pkg); loadGames(); renderPick();
+  });
+  if (!apps) { const a = await exec("apps"); apps = a.stdout.split("\n").map(s => s.trim()).filter(s => PKG_RE.test(s)); }
+  renderPick();
+}
+function renderPick() {
+  const term = $("#q").value.trim().toLowerCase();
+  const have = new Set(games.map(g => g.pkg));
+  let list = (apps || []).filter(p => !term || p.toLowerCase().includes(term)).slice(0, 60);
+  if (term && PKG_RE.test(term) && !list.includes($("#q").value.trim())) list.unshift($("#q").value.trim());
+  $("#pick").innerHTML = list.map(p => '<button class="' + (have.has(p) ? "in" : "") + '" data-p="' + esc(p) + '">' + (have.has(p) ? "✓ " : "+ ") + esc(NAMES[p] ? NAMES[p] + "  ·  " + p : p) + "</button>").join("") ||
+    '<p class="inf">' + (term ? "No match. Type a full package name, like com.example.game" : "No user apps found.") + "</p>";
+  $("#pick").querySelectorAll("button").forEach(b => b.onclick = async () => {
+    const p = b.dataset.p; if (have.has(p) || !PKG_RE.test(p)) return;
+    const r = await exec("addgame " + q(p) + " " + q("performance"));
+    if (r.errno) return toast(r.stderr || "Failed");
+    toast("Added " + p); $("#q").value = ""; loadGames();
+  });
+}
+$("#q").oninput = renderPick;
+
+/* ---------- battery ---------- */
+function renderBattery() {
+  const chg = /Charging|Full/.test(st.bstat || "");
+  $("#bstate").textContent = st.doze === "1" ? "Deep sleep" : chg ? (st.bstat === "Full" ? "Full" : "Charging") : "On battery";
+  let i = Math.abs(Number(st.bcur) || 0), v = Number(st.bvolt) || 0;
+  if (i && i < 15000) i *= 1000;           // some kernels report mA instead of µA
+  if (v && v < 10000) v *= 1000;           // or mV instead of µV
+  const w = i && v ? (i / 1e6) * (v / 1e6) : 0;
+  let now = "";
+  if (w && !chg) {
+    const hint = w < 1.5 ? "very low" : w < 4 ? "normal for daily use" : w < 8 ? "high, normal while gaming" : "very high";
+    now = "Using <b>" + w.toFixed(1) + " W</b> right now (" + hint + ").";
+  } else if (w && chg) now = "Charging at <b>" + w.toFixed(1) + " W</b>.";
+  $("#bnow").innerHTML = now;
+  const rr = String(st.sleeprep || "").split(" ");
+  const r = rr.slice(0, 5).map(Number), waited = rr[5] || "none";
+  const WAIT = { media: " Deep sleep waited for music or a call.", network: " Deep sleep waited for a download." };
+  let sl = "Screen-off report: shows up after the screen has been off for 10 minutes or more.";
+  if (r.length === 5 && r[1] > 0) {
+    const h = r[1] / 3600, dur = Math.floor(h) + " h " + Math.round((r[1] % 3600) / 60) + " min";
+    if (r[4] === 1) sl = "Last screen-off: <b>" + dur + "</b>, charged during it.";
+    else {
+      const used = Math.max(0, r[2] - r[3]), rate = used / h;
+      const verdict = rate <= 1 ? "Good." : rate <= 2.5 ? "OK." : "High: an app may be keeping the phone awake.";
+      sl = "Last screen-off: <b>" + dur + "</b>, used <b>" + used + "%</b> (" + rate.toFixed(1) + "% per hour). " + verdict + (WAIT[waited] || "");
+    }
+  }
+  $("#bsleep").innerHTML = sl;
+  $("#egt").innerHTML = st.egt === "1" ? "<b>ExtremeGT is still installed.</b> Remove it in KernelSU and reboot. Clynkx now has its own safer heat limit, and ExtremeGT is the likely cause of the earlier freeze at the ColorOS logo." : "";
+}
+
+/* ---------- rites ---------- */
+// Every choice in plain words. "v" sets one or more settings at once; "best" marks the recommended one.
+const SETS = [
+  { n: "Game smoothness", d: "Stops the graphics chip from slowing down in the middle of a match, so the game doesn't stutter.",
+    o: [{ l: "Off", v: { GPU_GAME_FLOOR_PCT: 0 } }, { l: "Smooth", best: 1, v: { GPU_GAME_FLOOR_PCT: 30 } }, { l: "Extra smooth", v: { GPU_GAME_FLOOR_PCT: 50 }, h: "Runs warmer." }] },
+  { n: "Game reaction speed", d: "How fast the phone speeds up when a fight starts.",
+    o: [{ l: "Relaxed", v: { TOPAPP_UCLAMP_MIN_GAME: 5 } }, { l: "Quick", best: 1, v: { TOPAPP_UCLAMP_MIN_GAME: 15 } }, { l: "Instant", v: { TOPAPP_UCLAMP_MIN_GAME: 30 }, h: "Uses more battery." }] },
+  { n: "Memory speed in games", d: "Keeps the memory at high speed while gaming. Helps very little in Mobile Legends or CODM, but adds heat.",
+    o: [{ l: "Normal", best: 1, v: { DDR_GAME_FLOOR_PCT: 0 } }, { l: "Fast", v: { DDR_GAME_FLOOR_PCT: 30 } }, { l: "Max", v: { DDR_GAME_FLOOR_PCT: 60 }, h: "Gets hot in long matches." }] },
+  { n: "Other apps while gaming", d: "Stops apps running in the background from stealing power while you play.",
+    o: [{ l: "Strict", v: { BG_UCLAMP_MAX_GAME: 30 }, h: "Music or Discord in the background may stutter." }, { l: "Normal", best: 1, v: { BG_UCLAMP_MAX_GAME: 40 } }, { l: "Loose", v: { BG_UCLAMP_MAX_GAME: 70 } }] },
+  { n: "Battery saving in daily use", d: "How hard apps you're not looking at are held back when you're not gaming.",
+    o: [{ l: "Save more", v: { BG_UCLAMP_MAX_DAILY: 45, BG_UCLAMP_MAX_SAVE: 20 }, h: "Notifications may arrive a little late." }, { l: "Balanced", best: 1, v: { BG_UCLAMP_MAX_DAILY: 60, BG_UCLAMP_MAX_SAVE: 30 } }, { l: "Light", v: { BG_UCLAMP_MAX_DAILY: 80, BG_UCLAMP_MAX_SAVE: 50 } }] },
+  { n: "Game heat limit", d: "Lets the chip run a little hotter before it slows itself down, only while a game is open. Keeps the phone's overheat and shutdown protection, and goes back to stock right away if the battery reaches 44 °C. Off unless you turn it on: it trades chip life for a few frames.",
+    o: [{ l: "Stock", best: 1, v: { GAME_HEAT_PLUS: 0 } }, { l: "+3 °C", v: { GAME_HEAT_PLUS: 3 }, h: "The chip runs hotter before it slows down. Fine for a match, not for hours." }, { l: "+5 °C", v: { GAME_HEAT_PLUS: 5 }, h: "Phone gets hot in long matches. Short sessions only." }] },
+  { n: "Battery saving when screen is off", d: "While the screen is off, apps working in the background share fewer CPU cores, so the rest of the chip can sleep deeper. Turns back to normal the moment you wake the screen.",
+    o: [{ l: "Normal", v: { SCREENOFF_FEW_CORES: 0 } }, { l: "Strong", best: 1, v: { SCREENOFF_FEW_CORES: 1 } }] },
+  { n: "Music and calls with screen off", d: "With the screen off, music, podcasts, voice chat and calls get normal speed instead of the screen-off power budget, and deep sleep waits until they stop.",
+    o: [{ l: "Normal speed", best: 1, v: { MEDIA_KEEPS_AWAKE: 1 } }, { l: "Save anyway", v: { MEDIA_KEEPS_AWAKE: 0 }, h: "Music or voice chat may stutter with the screen off." }] },
+  { n: "Deep sleep when screen is off", d: "After the screen has been off for a while, puts the phone straight into Android's deep sleep instead of waiting hours for it. Best for overnight drain. Calls, alarms and important chat messages still come through. It waits while sound is playing or a download is running, and stops as soon as you plug in the charger.",
+    o: [{ l: "Off", v: { DEEP_SLEEP_MIN: 0 } }, { l: "After 30 min", v: { DEEP_SLEEP_MIN: 30 } }, { l: "After 10 min", best: 1, v: { DEEP_SLEEP_MIN: 10 } }, { l: "After 3 min", v: { DEEP_SLEEP_MIN: 3 }, h: "Some app updates may wait until you wake the screen." }] },
+  { n: "Loading speed", d: "Makes matches and maps load faster by reading game files in bigger pieces.",
+    o: [{ l: "Normal", v: { READAHEAD_GAME: 256, READAHEAD_DAILY: 128 } }, { l: "Fast", best: 1, v: { READAHEAD_GAME: 512, READAHEAD_DAILY: 128 } }, { l: "Fastest", v: { READAHEAD_GAME: 1024, READAHEAD_DAILY: 256 } }] },
+  { n: "Touch response", d: "Turns on the screen's game touch mode, so taps and swipes register faster.",
+    o: [{ l: "Off", v: { TOUCH_GAME_MODE: 0 } }, { l: "On", best: 1, v: { TOUCH_GAME_MODE: 1 } }] },
+  { n: "Avoid double boosting", d: "Turns off the phone's own speed-up when you touch the screen and lets Clynkx do it alone. Saves a little battery, but typing and scrolling can feel less smooth.",
+    o: [{ l: "Off", best: 1, v: { TAME_KERNEL_BOOST: 0 } }, { l: "On", v: { TAME_KERNEL_BOOST: 1 } }] },
+  { n: "Game detection speed", d: "How quickly game mode turns on after you open a game.",
+    o: [{ l: "Instant", v: { POLL_SECONDS: 1 } }, { l: "Normal", best: 1, v: { POLL_SECONDS: 2 } }, { l: "Lazy", v: { POLL_SECONDS: 4 }, h: "Saves a tiny bit of battery." }] },
+];
+let conf = {};
+const matches = (o) => Object.entries(o.v).every(([k, v]) => String(conf[k]) === String(v));
+const isBest = () => SETS.every(s => matches(s.o.find(o => o.best)));
+async function applyChoice(o) {
+  for (const [k, v] of Object.entries(o.v)) {
+    const r = await exec("setconf " + q(k) + " " + q(v));
+    if (r.errno) { toast("Not saved: " + r.stderr.trim()); return false; }
+    conf[k] = String(v);
+  }
+  return true;
+}
+function renderConf() {
+  $("#sets").innerHTML = SETS.map((s, i) => {
+    const cur = s.o.find(matches);
+    return '<div class="set"><label>' + s.n + "</label><p>" + s.d + "</p>" +
+      '<div class="opts">' + s.o.map((o, j) => '<button data-s="' + i + '" data-o="' + j + '" class="' + (o === cur ? "on" : "") + '">' + o.l + "<small>" + (o.best ? "★ best" : "") + "</small></button>").join("") + "</div>" +
+      (cur && cur.h ? '<p class="hint">' + cur.h + "</p>" : (!cur ? '<p class="hint">You set a custom value by hand. Tap a choice to replace it.</p>' : "")) + "</div>";
+  }).join("");
+  $("#sets").querySelectorAll(".opts button").forEach(b => b.onclick = async () => {
+    const o = SETS[b.dataset.s].o[b.dataset.o];
+    if (await applyChoice(o)) { renderConf(); toast("Saved. It takes effect the next time the mode changes."); }
+  });
+  const ok = isBest();
+  $("#recstate").textContent = ok ? "● In use" : "● Not in use"; $("#recstate").classList.toggle("off", !ok);
+  $("#recbtn").textContent = ok ? "You're using the best settings" : "Use the best settings";
+}
+async function loadConf() {
+  conf = kv((await exec("getconf")).stdout);
+  renderConf();
+}
+$("#recbtn").onclick = async () => {
+  for (const s of SETS) if (!(await applyChoice(s.o.find(o => o.best)))) return;
+  renderConf(); toast("Best settings applied");
+};
+$("#startbtn").onclick = async () => {
+  const b = $("#startbtn"); b.disabled = true; b.textContent = "Starting…";
+  const r = await exec("start");
+  b.disabled = false; b.textContent = "Start services";
+  toast(r.stdout.trim() === "running" ? "Services are running" : "Could not start. See the Log tab.");
+  loadStatus();
+};
+
+/* ---------- browser preview (no KernelSU) ---------- */
+const Mock = {
+  setting: "auto", games: "com.mobile.legends performance\ncom.garena.game.codm performance\n",
+  conf: { GPU_GAME_FLOOR_PCT: 30, DDR_GAME_FLOOR_PCT: 0, TOPAPP_UCLAMP_MIN_GAME: 15, BG_UCLAMP_MAX_GAME: 40, BG_UCLAMP_MAX_DAILY: 60, BG_UCLAMP_MAX_SAVE: 30, READAHEAD_GAME: 512, READAHEAD_DAILY: 128, TOUCH_GAME_MODE: 1, TAME_KERNEL_BOOST: 0, POLL_SECONDS: 2, SCREENOFF_FEW_CORES: 1, DEEP_SLEEP_MIN: 10, GAME_HEAT_PLUS: 0, MEDIA_KEEPS_AWAKE: 1, NET_BUSY_KBPS: 20 },
+  run(a) {
+    document.getElementById("preview").style.display = "block";
+    const [cmd, ...rest] = a.split(" "); const arg = rest.map(x => x.replace(/'/g, ""));
+    const ok = (s) => ({ errno: 0, stdout: s, stderr: "" });
+    const j = () => Math.random() * 0.2;
+    switch (cmd) {
+      case "status": return ok(["version=v2.5-ace6", "setting=" + this.setting, "active=" + (this.setting === "auto" ? "performance" : this.setting), "game=" + (this.setting === "auto" ? "com.mobile.legends" : ""), "uperf=4821", "daemon=1", "disabled=0",
+        ...[0, 1, 2, 3, 4, 5].map(i => "cpu" + i + "=" + Math.round((2.2 + j() * 4) * 1e6)), "cpu6=4320000", "cpu7=" + Math.round((4.0 + j()) * 1e6), "max0=3532800", "max6=4320000", "gpu=1100000000", "gpumax=1200000000", "temp=386", "batt=78", "bstat=Discharging", "bcur=-412000", "bvolt=4012000", "sleeprep=1765400000 27720 86 82 0 media", "doze=0", "heat=0", "egt=0", "model=PLQ110", ...[0,1,2,3,4,5,6,7].map(i => { this.t = (this.t || 0) + 300; return "stat" + i + "=" + Math.round(this.t * (i > 5 ? 0.02 : 0.15)) + " " + this.t; })].join("\n"));
+      case "setmode": this.setting = arg[0]; return ok("");
+      case "games": return ok(this.games);
+      case "addgame": this.games += arg[0] + " " + arg[1] + "\n"; return ok("");
+      case "setgame": this.games = this.games.split("\n").map(l => l.split(" ")[0] === arg[0] ? arg[0] + " " + arg[1] : l).join("\n"); return ok("");
+      case "rmgame": this.games = this.games.split("\n").filter(l => l.split(" ")[0] !== arg[0]).join("\n"); return ok("");
+      case "apps": return ok("com.mobile.legends\ncom.garena.game.codm\ncom.spotify.music\ncom.whatsapp\n");
+      case "getconf": return ok(Object.entries(this.conf).map(([k, v]) => k + "=" + v).join("\n"));
+      case "setconf": this.conf[arg[0]] = arg[1]; return ok("");
+      case "log": return ok("12-10 15:43:41 === mode -> balance ===\n12-10 15:43:58 webui: MODE=auto\n12-10 15:43:58 === mode -> performance ===\n12-10 15:43:58   set /sys/class/kgsl/kgsl-3d0/devfreq/min_freq = 680000000\n12-10 15:43:59   set /dev/cpuctl/top-app/cpu.uclamp.min = 10\n12-10 15:43:59   FAIL /proc/touchpanel/game_switch_enable = 1 (kernel refused; left as is)\n");
+      case "start": return ok("running");
+    }
+    return { errno: 2, stdout: "", stderr: "unknown" };
+  }
+};
+
+/* ---------- boot ---------- */
+if (window.ksu && ksu.fullScreen) { try { ksu.fullScreen(false); } catch (e) {} }
+let autoStarted = false;
+async function boot() {
+  await loadStatus();
+  // Start the services by themselves when Clynkx opens and they aren't running
+  const outdated = st.daemon === "1" && st.version && st.swver !== st.version;
+  if (!autoStarted && (st.daemon === "0" || outdated) && st.disabled !== "1" && st.guard !== "1" && st.stopfile !== "1") {
+    autoStarted = true;
+    toast(outdated ? "Updating services to " + st.version + "…" : "Starting services…");
+    const r = await exec("start");
+    toast(r.stdout.trim() === "running" ? "Services are running" : "Could not start. See the Log tab.");
+    loadStatus();
+  }
+}
+boot(); loadLog(false);
+if (["games", "rites", "chronicle"].includes(location.hash.slice(1))) show(location.hash.slice(1));
+setInterval(() => { if (!document.hidden && $("#v-sanctum").classList.contains("on")) { loadStatus(); } }, 3000);
+setInterval(() => { if (!document.hidden && $("#v-sanctum").classList.contains("on")) loadLog(false); }, 15000);
+</script>
+</body></html>

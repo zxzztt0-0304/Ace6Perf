@@ -1,0 +1,11 @@
+Ace 6 Perf is a derivative of:
+  - uperf by Matt Yang (yc9559), https://github.com/yc9559/uperf, Apache License 2.0
+  - Uperf Game Turbo 1.51 by yinwanxi, https://github.com/yinwanxi/Uperf-Game-Turbo
+The uperf binary (bin/uperf) is shipped unmodified from Uperf Game Turbo 1.51.
+Scripts were rewritten for the OnePlus Ace 6 (SM8750). Licensed under Apache 2.0;
+the full license text is in LICENSE.
+
+Clynkx WebUI (webroot/):
+- Hero artwork: provided by the module's owner (Luna), used with permission.
+- Font: Rajdhani (Indian Type Foundry), SIL Open Font License 1.1,
+  https://openfontlicense.org

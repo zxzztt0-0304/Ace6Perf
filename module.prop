@@ -1,0 +1,7 @@
+id=ace6perf
+name=Ace 6 Perf (Uperf for OnePlus Ace 6)
+version=v2.5-ace6
+versionCode=250
+author=ace6perf (based on Uperf by Matt Yang and Uperf Game Turbo by yinwanxi)
+description=Dedicated performance/battery module for OnePlus Ace 6 (PLQ110, SM8750). Auto game/balanced/screen-off modes, runtime-only and fully reversible. Open the module to use the Clynkx WebUI.
+updateJson=https://raw.githubusercontent.com/zxzztt0-0304/Ace6Perf/main/update.json

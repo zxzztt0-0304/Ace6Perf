@@ -1,0 +1,14 @@
+# Games that switch the phone to game mode while they are on screen.
+# One package per line, optional mode after a space:
+#   performance (default) = strong boost, finite power budget, keeps thermals sane
+#   fast                  = no power limit (benchmarks, short sessions)
+#   balance               = never boost this app
+# Find a package name: Settings > Apps > (app) or `pm list packages | grep name`
+
+# Your heavy games
+com.mobile.legends performance
+com.garena.game.codm performance
+
+# Other versions of the same games, in case you install them
+com.vng.mlbbvn performance
+com.activision.callofduty.shooter performance
