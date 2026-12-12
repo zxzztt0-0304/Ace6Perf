@@ -1,5 +1,15 @@
 # Changelog
 
+## v2.5.1: updates go live without a reboot
+
+* **Flashing a version makes it live at once.** KernelSU only moves a freshly
+  installed module into place during the next boot. On a temproot phone that boot
+  never comes with root, so v2.5 flashed over v2.4 kept running the v2.4 scripts
+  under a v2.5 label, and "Start services" failed. The installer now copies the new
+  files into the live module folder itself, stops the old loops and starts the new
+  version. Works the same on permanent root, where the next boot simply finds the
+  same files already in place.
+
 ## v2.5: one switcher, honest revert, smarter sleep
 
 * **Settings tab fixed.** The backend never returned "Game heat limit", "Deep sleep"

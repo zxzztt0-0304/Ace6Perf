@@ -466,7 +466,7 @@ const Mock = {
     const ok = (s) => ({ errno: 0, stdout: s, stderr: "" });
     const j = () => Math.random() * 0.2;
     switch (cmd) {
-      case "status": return ok(["version=v2.5-ace6", "setting=" + this.setting, "active=" + (this.setting === "auto" ? "performance" : this.setting), "game=" + (this.setting === "auto" ? "com.mobile.legends" : ""), "uperf=4821", "daemon=1", "disabled=0",
+      case "status": return ok(["version=v2.5.1-ace6", "setting=" + this.setting, "active=" + (this.setting === "auto" ? "performance" : this.setting), "game=" + (this.setting === "auto" ? "com.mobile.legends" : ""), "uperf=4821", "daemon=1", "disabled=0",
         ...[0, 1, 2, 3, 4, 5].map(i => "cpu" + i + "=" + Math.round((2.2 + j() * 4) * 1e6)), "cpu6=4320000", "cpu7=" + Math.round((4.0 + j()) * 1e6), "max0=3532800", "max6=4320000", "gpu=1100000000", "gpumax=1200000000", "temp=386", "batt=78", "bstat=Discharging", "bcur=-412000", "bvolt=4012000", "sleeprep=1765400000 27720 86 82 0 media", "doze=0", "heat=0", "egt=0", "model=PLQ110", ...[0,1,2,3,4,5,6,7].map(i => { this.t = (this.t || 0) + 300; return "stat" + i + "=" + Math.round(this.t * (i > 5 ? 0.02 : 0.15)) + " " + this.t; })].join("\n"));
       case "setmode": this.setting = arg[0]; return ok("");
       case "games": return ok(this.games);

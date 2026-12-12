@@ -176,6 +176,10 @@ If KernelSU is loaded after boot, `service.sh` may not run on its own. Press the
 module's **Action** button once after rooting, or just open Clynkx, to start
 everything. The scripts are safe to start twice.
 
+Updates need no reboot: the installer makes the new version live during the flash,
+stops the old loops and starts the new ones. Clynkx shows the running switcher
+version under Settings > Services.
+
 ## Known limits
 * When uperf stops, revert gives every app thread all 8 cores back. Nice values uperf
   set stay on running apps until they restart or you reboot.

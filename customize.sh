@@ -115,11 +115,49 @@ for f in "$MODPATH"/service.sh "$MODPATH"/action.sh "$MODPATH"/uninstall.sh "$MO
     set_perm "$f" 0 0 0755
 done
 
+# Make this version live right now, without a reboot. KernelSU normally moves
+# a freshly installed module from modules_update/ into modules/ during the next
+# boot. On a temproot phone that boot never comes with root, so the old scripts
+# would keep running under the new version label. Files are replaced by rename,
+# so loops still running from the old files are not disturbed; then the old
+# loops are stopped and the new version is started.
+LIVE=/data/adb/modules/ace6perf
+if [ "$MODPATH" != "$LIVE" ]; then
+    mkdir -p "$LIVE"
+    (cd "$MODPATH" && find . -type d) | while read -r d; do mkdir -p "$LIVE/$d"; done
+    (cd "$MODPATH" && find . -type f) | while read -r f; do
+        cp -f "$MODPATH/$f" "$LIVE/$f.new" && mv -f "$LIVE/$f.new" "$LIVE/$f"
+    done
+    for d in script webroot config bin; do
+        (cd "$LIVE" && find "./$d" -type f 2>/dev/null) | while read -r f; do
+            [ -e "$MODPATH/$f" ] || rm -f "$LIVE/$f"
+        done
+    done
+    set_perm_recursive "$LIVE" 0 0 0755 0644
+    set_perm "$LIVE/bin/uperf" 0 0 0755 u:object_r:system_file:s0
+    for f in "$LIVE"/service.sh "$LIVE"/action.sh "$LIVE"/uninstall.sh "$LIVE"/script/*.sh; do
+        set_perm "$f" 0 0 0755
+    done
+    rm -f "$LIVE/disable"
+    # Stop the loops of the old version; the new start replaces them
+    for n in daemon guardian; do
+        for p in $(pgrep -f "ace6perf/script/$n.sh" 2>/dev/null); do kill "$p" 2>/dev/null; done
+    done
+    sleep 1
+    if command -v setsid >/dev/null 2>&1; then
+        setsid sh "$LIVE/script/start.sh" >/dev/null 2>&1 </dev/null &
+    else
+        nohup sh "$LIVE/script/start.sh" >/dev/null 2>&1 </dev/null &
+    fi
+    ui_print "- This version is live now, no reboot needed. Services are starting;"
+    ui_print "  open Clynkx in a few seconds to check."
+fi
+
 ui_print " "
 ui_print "- Games list : $USERDIR/games.txt"
 ui_print "- Settings   : $USERDIR/ace6perf.conf"
 ui_print "- Log        : $USERDIR/ace6perf.log"
 ui_print "- Nothing is written to boot/system/vendor. All changes are in RAM."
-ui_print "- On temproot: if it is not running after a reboot, re-root and"
-ui_print "  press the module's Action button once to start it."
+ui_print "- On temproot: after a reboot and re-root, open Clynkx or press the"
+ui_print "  module's Action button once to start it."
 ui_print " "
